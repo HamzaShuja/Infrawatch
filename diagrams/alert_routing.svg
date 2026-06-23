@@ -1,0 +1,85 @@
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" font-family="'Segoe UI',Arial,sans-serif">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#475569"/>
+    </marker>
+    <marker id="ax" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#b91c1c"/>
+    </marker>
+  </defs>
+  <rect width="960" height="600" fill="#f8fafc"/>
+  <text x="480" y="38" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">InfraWatch — Alert Routing &amp; Inhibition</text>
+  <text x="480" y="60" text-anchor="middle" font-size="14" fill="#64748b">Severity-tiered routing tree with storm-suppressing inhibition chains</text>
+
+  <!-- source -->
+  <rect x="380" y="84" width="200" height="56" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2.5"/>
+  <text x="480" y="110" text-anchor="middle" font-size="15" font-weight="800" fill="#9f1239">Prometheus</text>
+  <text x="480" y="129" text-anchor="middle" font-size="12" fill="#be123c">48 rules fire by label severity</text>
+
+  <path d="M480,140 L480,168" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- AM router -->
+  <rect x="350" y="170" width="260" height="50" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+  <text x="480" y="201" text-anchor="middle" font-size="15" font-weight="800" fill="#92400e">AlertManager routing tree</text>
+
+  <!-- four branches -->
+  <!-- critical -->
+  <path d="M420,220 C360,240 250,250 175,266" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="60" y="270" width="230" height="92" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="175" y="296" text-anchor="middle" font-size="15" font-weight="800" fill="#991b1b">CRITICAL  (18)</text>
+  <text x="175" y="317" text-anchor="middle" font-size="12" fill="#b91c1c">group_wait 10s</text>
+  <text x="175" y="334" text-anchor="middle" font-size="12" fill="#b91c1c">repeat 1h</text>
+  <text x="175" y="352" text-anchor="middle" font-size="12" font-weight="600" fill="#b91c1c">&#8594; email-critical</text>
+
+  <!-- warning -->
+  <path d="M450,220 C430,240 400,250 385,266" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="290" y="270" width="220" height="92" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+  <text x="400" y="296" text-anchor="middle" font-size="15" font-weight="800" fill="#92400e">WARNING  (28)</text>
+  <text x="400" y="317" text-anchor="middle" font-size="12" fill="#b45309">group_wait 30s</text>
+  <text x="400" y="334" text-anchor="middle" font-size="12" fill="#b45309">repeat 4h</text>
+  <text x="400" y="352" text-anchor="middle" font-size="12" font-weight="600" fill="#b45309">&#8594; email-warning</text>
+
+  <!-- info -->
+  <path d="M510,220 C540,240 580,250 600,266" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="520" y="270" width="200" height="92" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="620" y="296" text-anchor="middle" font-size="15" font-weight="800" fill="#1e40af">INFO  (1)</text>
+  <text x="620" y="317" text-anchor="middle" font-size="12" fill="#1d4ed8">group_wait 5m</text>
+  <text x="620" y="334" text-anchor="middle" font-size="12" fill="#1d4ed8">repeat 24h</text>
+  <text x="620" y="352" text-anchor="middle" font-size="12" font-weight="600" fill="#1d4ed8">&#8594; email-warning</text>
+
+  <!-- watchdog -->
+  <path d="M545,215 C640,235 760,250 825,266" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="730" y="270" width="180" height="92" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+  <text x="820" y="296" text-anchor="middle" font-size="15" font-weight="800" fill="#334155">WATCHDOG (1)</text>
+  <text x="820" y="317" text-anchor="middle" font-size="12" fill="#475569">severity: none</text>
+  <text x="820" y="334" text-anchor="middle" font-size="12" fill="#475569">vector(1) dead-man</text>
+  <text x="820" y="352" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">&#8594; blackhole</text>
+
+  <!-- inhibition panel -->
+  <rect x="60" y="392" width="850" height="180" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="80" y="418" font-size="15" font-weight="800" fill="#0f172a">Inhibition chains — 6 rules suppress redundant alerts during a storm</text>
+
+  <!-- inhibition 1 -->
+  <rect x="80" y="435" width="250" height="120" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="205" y="458" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">Host unreachable</text>
+  <text x="205" y="478" text-anchor="middle" font-size="11.5" fill="#7f1d1d">PrometheusTargetMissing</text>
+  <text x="205" y="496" text-anchor="middle" font-size="11.5" fill="#475569">&#8595;  suppresses (equal: instance)</text>
+  <text x="205" y="516" text-anchor="middle" font-size="11.5" fill="#475569">all warning + info alerts</text>
+  <text x="205" y="536" text-anchor="middle" font-size="11.5" fill="#475569">from that same host</text>
+
+  <!-- inhibition 2 -->
+  <rect x="350" y="435" width="250" height="120" rx="9" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="475" y="458" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">Critical &#8594; warning pairs</text>
+  <text x="475" y="478" text-anchor="middle" font-size="11.5" fill="#7c2d12">CriticalCpuLoad &#8658; HighCpuLoad</text>
+  <text x="475" y="496" text-anchor="middle" font-size="11.5" fill="#7c2d12">CriticalMemory &#8658; HighMemory</text>
+  <text x="475" y="514" text-anchor="middle" font-size="11.5" fill="#7c2d12">DiskCritical &#8658; DiskLow</text>
+  <text x="475" y="535" text-anchor="middle" font-size="11.5" fill="#475569">one alert, not two, per condition</text>
+
+  <!-- inhibition 3 -->
+  <rect x="620" y="435" width="270" height="120" rx="9" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="755" y="458" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">SSL certificate chain</text>
+  <text x="755" y="478" text-anchor="middle" font-size="11.5" fill="#1d4ed8">Expired &#8658; ExpiryCritical</text>
+  <text x="755" y="496" text-anchor="middle" font-size="11.5" fill="#1d4ed8">ExpiryCritical &#8658; ExpiringSoon</text>
+  <text x="755" y="516" text-anchor="middle" font-size="11.5" fill="#475569">the most severe cert alert wins;</text>
+  <text x="755" y="535" text-anchor="middle" font-size="11.5" fill="#475569">lesser ones stay silent</text>
+</svg>

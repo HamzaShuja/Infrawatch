@@ -1,0 +1,86 @@
+---
+# ============================================================
+#  InfraWatch — Main Ansible Playbook
+#
+#  Usage:
+#    ansible-playbook site.yml                     # full deploy
+#    ansible-playbook site.yml --tags common       # base setup only
+#    ansible-playbook site.yml --tags docker        # Docker only
+#    ansible-playbook site.yml --tags infrawatch    # stack only
+#    ansible-playbook site.yml --check             # dry-run
+# ============================================================
+
+- name: Provision monitoring server with InfraWatch
+  hosts: monitoring
+  become: true
+  gather_facts: true
+
+  vars:
+    infrawatch_version: "1.0.0"
+    infrawatch_dir: "/opt/infrawatch"
+    compose_project_name: "infrawatch"
+
+  pre_tasks:
+    - name: Verify Ansible meets minimum version requirement
+      ansible.builtin.assert:
+        that: "ansible_version.full is version_compare('2.14', '>=')"
+        fail_msg: "Ansible 2.14 or later is required."
+        success_msg: "Ansible version check passed: {{ ansible_version.full }}"
+      tags: always
+
+    - name: Gather OS information
+      ansible.builtin.debug:
+        msg: >-
+          Provisioning {{ inventory_hostname }}
+          OS: {{ ansible_distribution }} {{ ansible_distribution_version }}
+          Arch: {{ ansible_architecture }}
+      tags: always
+
+  roles:
+    - role: common
+      tags: ["common", "base"]
+
+    - role: docker
+      tags: ["docker"]
+
+    - role: infrawatch
+      tags: ["infrawatch", "stack"]
+
+  post_tasks:
+    - name: Verify InfraWatch services are healthy
+      ansible.builtin.uri:
+        url: "http://localhost:9090/-/healthy"
+        method: GET
+        status_code: 200
+        timeout: 30
+      register: prometheus_health
+      retries: 5
+      delay: 10
+      until: prometheus_health.status == 200
+      tags: always
+
+    - name: Verify Grafana is reachable
+      ansible.builtin.uri:
+        url: "http://localhost:3000/api/health"
+        method: GET
+        status_code: 200
+        timeout: 30
+      register: grafana_health
+      retries: 5
+      delay: 10
+      until: grafana_health.status == 200
+      tags: always
+
+    - name: Print deployment summary
+      ansible.builtin.debug:
+        msg:
+          - "======================================"
+          - " InfraWatch Deployment Complete"
+          - "======================================"
+          - " Host      : {{ inventory_hostname }}"
+          - " Directory : {{ infrawatch_dir }}"
+          - " Prometheus: http://{{ ansible_default_ipv4.address }}:9090"
+          - " Grafana   : http://{{ ansible_default_ipv4.address }}:3000"
+          - " AlertMgr  : http://{{ ansible_default_ipv4.address }}:9093"
+          - "======================================"
+      tags: always

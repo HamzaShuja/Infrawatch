@@ -1,0 +1,85 @@
+<svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" font-family="'Segoe UI',Arial,sans-serif">
+  <defs>
+    <marker id="d" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="960" height="560" fill="#f8fafc"/>
+  <text x="480" y="38" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">InfraWatch — Ansible Deployment Pipeline</text>
+  <text x="480" y="60" text-anchor="middle" font-size="14" fill="#64748b">Single playbook run: site.yml &#8594; three roles &#8594; verified, self-healing stack</text>
+
+  <!-- control node -->
+  <rect x="40" y="100" width="170" height="80" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="125" y="132" text-anchor="middle" font-size="15" font-weight="800" fill="#3730a3">Control node</text>
+  <text x="125" y="153" text-anchor="middle" font-size="12" fill="#4338ca">ansible-playbook</text>
+  <text x="125" y="170" text-anchor="middle" font-size="12" fill="#4338ca">site.yml</text>
+  <path d="M210,140 L250,140" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#d)"/>
+  <text x="218" y="130" font-size="11" fill="#475569">SSH</text>
+
+  <!-- role 1 common -->
+  <rect x="250" y="92" width="220" height="96" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+  <text x="360" y="116" text-anchor="middle" font-size="15" font-weight="800" fill="#065f46">1 &#183; common  (OS hardening)</text>
+  <text x="265" y="138" font-size="11.5" fill="#047857">&#8226; UFW: allow SSH + 6 service ports</text>
+  <text x="265" y="155" font-size="11.5" fill="#047857">&#8226; fail2ban, unattended-upgrades</text>
+  <text x="265" y="172" font-size="11.5" fill="#047857">&#8226; sysctl, dedicated infrawatch user</text>
+
+  <path d="M360,188 L360,214" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#d)"/>
+
+  <!-- role 2 docker -->
+  <rect x="250" y="216" width="220" height="96" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="360" y="240" text-anchor="middle" font-size="15" font-weight="800" fill="#1e40af">2 &#183; docker  (engine)</text>
+  <text x="265" y="262" font-size="11.5" fill="#1d4ed8">&#8226; official repo + GPG key</text>
+  <text x="265" y="279" font-size="11.5" fill="#1d4ed8">&#8226; docker-ce + compose-plugin</text>
+  <text x="265" y="296" font-size="11.5" fill="#1d4ed8">&#8226; log rotation, overlay2, live-restore</text>
+
+  <path d="M360,312 L360,338" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#d)"/>
+
+  <!-- role 3 infrawatch -->
+  <rect x="250" y="340" width="220" height="120" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="360" y="364" text-anchor="middle" font-size="15" font-weight="800" fill="#9a3412">3 &#183; infrawatch  (stack)</text>
+  <text x="265" y="386" font-size="11.5" fill="#c2410c">&#8226; copy configs &#8594; /opt/infrawatch</text>
+  <text x="265" y="403" font-size="11.5" fill="#c2410c">&#8226; render .env from Jinja2 template</text>
+  <text x="265" y="420" font-size="11.5" fill="#c2410c">&#8226; docker compose up -d</text>
+  <text x="265" y="437" font-size="11.5" fill="#c2410c">&#8226; install systemd unit (boot start)</text>
+  <text x="265" y="454" font-size="11.5" fill="#c2410c">&#8226; wait for Prometheus + Grafana health</text>
+
+  <!-- target host result -->
+  <path d="M470,400 L520,400" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#d)"/>
+  <rect x="520" y="92" width="400" height="368" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="540" y="118" font-size="14" font-weight="700" fill="#334155">Target Linux host  &#183;  /opt/infrawatch</text>
+
+  <g font-size="12.5" font-weight="600">
+    <rect x="545" y="135" width="160" height="48" rx="8" fill="#fff1f2" stroke="#e11d48"/>
+    <text x="625" y="164" text-anchor="middle" fill="#9f1239">Prometheus :9090</text>
+    <rect x="725" y="135" width="160" height="48" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+    <text x="805" y="164" text-anchor="middle" fill="#9a3412">Grafana :3000</text>
+
+    <rect x="545" y="195" width="160" height="48" rx="8" fill="#fffbeb" stroke="#d97706"/>
+    <text x="625" y="224" text-anchor="middle" fill="#92400e">AlertManager :9093</text>
+    <rect x="725" y="195" width="160" height="48" rx="8" fill="#ecfdf5" stroke="#10b981"/>
+    <text x="805" y="224" text-anchor="middle" fill="#065f46">Node Exporter :9100</text>
+
+    <rect x="545" y="255" width="160" height="48" rx="8" fill="#ecfdf5" stroke="#10b981"/>
+    <text x="625" y="284" text-anchor="middle" fill="#065f46">cAdvisor :8080</text>
+    <rect x="725" y="255" width="160" height="48" rx="8" fill="#ecfdf5" stroke="#10b981"/>
+    <text x="805" y="284" text-anchor="middle" fill="#065f46">Blackbox :9115</text>
+  </g>
+
+  <rect x="545" y="320" width="340" height="56" rx="8" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="715" y="343" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">systemd: infrawatch.service (enabled)</text>
+  <text x="715" y="362" text-anchor="middle" font-size="11.5" fill="#475569">auto-restart on reboot &#183; restart: unless-stopped</text>
+
+  <rect x="545" y="388" width="340" height="56" rx="8" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="715" y="411" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">Health gate before &#8220;deploy complete&#8221;</text>
+  <text x="715" y="430" text-anchor="middle" font-size="11.5" fill="#047857">/-/healthy (Prometheus) + /api/health (Grafana) = 200</text>
+
+  <!-- tags note -->
+  <rect x="40" y="220" width="170" height="160" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="125" y="244" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">Selective runs</text>
+  <text x="52" y="270" font-size="11" fill="#475569">--tags docker</text>
+  <text x="52" y="290" font-size="11" fill="#475569">--tags infrawatch</text>
+  <text x="52" y="310" font-size="11" fill="#475569">--tags common</text>
+  <text x="52" y="338" font-size="11" fill="#475569">--check  (dry-run,</text>
+  <text x="52" y="354" font-size="11" fill="#475569">  no changes applied)</text>
+  <text x="52" y="374" font-size="10.5" fill="#94a3b8">every task is tagged</text>
+</svg>

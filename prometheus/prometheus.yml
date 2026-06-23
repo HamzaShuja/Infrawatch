@@ -1,0 +1,148 @@
+# ============================================================
+#  InfraWatch — Prometheus Configuration
+#  Scrape interval: 15s global, overridden per-job where needed
+# ============================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+  external_labels:
+    monitor: "infrawatch"
+    environment: "production"
+
+# ── Alert Rules ──────────────────────────────────────────────
+rule_files:
+  - "/etc/prometheus/rules/host_alerts.yml"
+  - "/etc/prometheus/rules/container_alerts.yml"
+  - "/etc/prometheus/rules/network_alerts.yml"
+  - "/etc/prometheus/rules/service_alerts.yml"
+
+# ── AlertManager Integration ─────────────────────────────────
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+      timeout: 10s
+      api_version: v2
+
+# ── Scrape Configurations ────────────────────────────────────
+scrape_configs:
+
+  # Prometheus self-monitoring
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        regex: "localhost:9090"
+        replacement: "prometheus"
+
+  # Node Exporter — host hardware and OS metrics
+  - job_name: "node-exporter"
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels:
+          host: "infrawatch-host"
+          role: "monitoring-server"
+    scrape_interval: 15s
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        regex: "node-exporter:9100"
+        replacement: "host"
+
+  # cAdvisor — container resource metrics
+  - job_name: "cadvisor"
+    static_configs:
+      - targets: ["cadvisor:8080"]
+    scrape_interval: 15s
+    metrics_path: /metrics
+    metric_relabel_configs:
+      # Drop high-cardinality metrics that are rarely useful
+      - source_labels: [__name__]
+        regex: "container_(network_tcp_usage_total|tasks_state|cpu_load_average_10s)"
+        action: drop
+
+  # AlertManager self-monitoring
+  - job_name: "alertmanager"
+    static_configs:
+      - targets: ["alertmanager:9093"]
+
+  # Blackbox Exporter — HTTP endpoint probing
+  - job_name: "blackbox-http"
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - https://www.google.com
+          - https://github.com
+          - http://grafana:3000/api/health
+          - http://prometheus:9090/-/healthy
+          - http://alertmanager:9093/-/healthy
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # Blackbox Exporter — HTTPS with SSL certificate check
+  - job_name: "blackbox-https-ssl"
+    metrics_path: /probe
+    params:
+      module: [http_2xx_ssl]
+    static_configs:
+      - targets:
+          - https://www.google.com
+          - https://github.com
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # Blackbox Exporter — TCP port probing
+  - job_name: "blackbox-tcp"
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets:
+          - prometheus:9090
+          - grafana:3000
+          - alertmanager:9093
+          - node-exporter:9100
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # Blackbox Exporter — ICMP ping
+  - job_name: "blackbox-icmp"
+    metrics_path: /probe
+    params:
+      module: [icmp]
+    static_configs:
+      - targets:
+          - 8.8.8.8
+          - 1.1.1.1
+        labels:
+          type: "gateway"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115

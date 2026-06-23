@@ -1,0 +1,19 @@
+---
+# ============================================================
+#  InfraWatch — Grafana Dashboard Provisioning
+#  All JSON files in /var/lib/grafana/dashboards are loaded
+#  automatically. Dashboards are read-only in the UI.
+# ============================================================
+
+apiVersion: 1
+
+providers:
+  - name: "InfraWatch"
+    orgId: 1
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

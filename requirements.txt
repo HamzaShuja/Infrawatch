@@ -1,0 +1,13 @@
+# InfraWatch Python dependencies
+# Used by scripts/preflight.py and scripts/alert_test.py
+#
+# Install: pip install -r requirements.txt
+# Both scripts also work with the Python standard library only —
+# PyYAML is the only true external dependency (for YAML validation).
+
+# YAML parsing (used in preflight.py for config file validation)
+PyYAML>=6.0.1
+
+# Optional: richer terminal output for preflight.py
+# Uncomment to enable coloured output
+# rich>=13.7.0

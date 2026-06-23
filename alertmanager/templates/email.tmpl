@@ -1,0 +1,239 @@
+{{ define "email.subject" -}}
+{{ if gt (len .Alerts.Firing) 0 -}}
+  [{{ .Alerts.Firing | len }} Firing]
+{{- end }}
+{{ if gt (len .Alerts.Resolved) 0 -}}
+  [{{ .Alerts.Resolved | len }} Resolved]
+{{- end }}
+{{ with index .Alerts 0 -}}
+  {{ .Labels.alertname }} — {{ .Labels.instance }}
+{{- end }}
+{{- end }}
+
+{{ define "email.text" -}}
+InfraWatch Alert Notification
+==============================
+Environment : production
+Sent at     : {{ now | humanizeTimestamp }}
+
+{{ if gt (len .Alerts.Firing) 0 -}}
+FIRING ({{ .Alerts.Firing | len }})
+-----------------------------
+{{ range .Alerts.Firing -}}
+Alert    : {{ .Labels.alertname }}
+Severity : {{ .Labels.severity | toUpper }}
+Instance : {{ .Labels.instance }}
+Summary  : {{ .Annotations.summary }}
+Detail   : {{ .Annotations.description }}
+Since    : {{ .StartsAt | humanizeDuration }} ago
+{{ end }}
+{{ end -}}
+
+{{ if gt (len .Alerts.Resolved) 0 -}}
+RESOLVED ({{ .Alerts.Resolved | len }})
+-----------------------------
+{{ range .Alerts.Resolved -}}
+Alert    : {{ .Labels.alertname }}
+Instance : {{ .Labels.instance }}
+Summary  : {{ .Annotations.summary }}
+Resolved : {{ .EndsAt | humanizeDuration }} ago
+{{ end }}
+{{ end -}}
+
+--
+InfraWatch Monitoring Platform
+https://github.com/your-username/infrawatch
+{{- end }}
+
+{{ define "email.html" -}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InfraWatch Alert</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 20px;
+    color: #1a1a2e;
+  }
+  .wrapper {
+    max-width: 680px;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .header {
+    background: #1a1a2e;
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+  }
+  .header h1 {
+    color: #ffffff;
+    font-size: 20px;
+    margin: 0;
+    letter-spacing: 0.5px;
+  }
+  .header .badge {
+    margin-left: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .badge-critical { background: #e53e3e; color: #fff; }
+  .badge-warning  { background: #dd6b20; color: #fff; }
+  .badge-resolved { background: #38a169; color: #fff; }
+  .body { padding: 24px 32px; }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 0 0 12px 0;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  .section-title.firing { color: #e53e3e; border-color: #e53e3e; }
+  .section-title.resolved { color: #38a169; border-color: #38a169; }
+  .alert-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #e53e3e;
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .alert-card.resolved { border-left-color: #38a169; }
+  .alert-card.warning  { border-left-color: #dd6b20; }
+  .alert-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1a1a2e;
+    margin: 0 0 4px 0;
+  }
+  .alert-instance {
+    font-size: 12px;
+    color: #718096;
+    margin: 0 0 10px 0;
+    font-family: monospace;
+  }
+  .alert-summary {
+    font-size: 14px;
+    color: #2d3748;
+    margin: 0 0 8px 0;
+  }
+  .alert-description {
+    font-size: 13px;
+    color: #4a5568;
+    margin: 0 0 10px 0;
+    line-height: 1.5;
+  }
+  .meta-row {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: #718096;
+  }
+  .meta-row span { display: flex; align-items: center; gap: 4px; }
+  .severity-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .severity-critical { background: #fed7d7; color: #c53030; }
+  .severity-warning  { background: #feebc8; color: #c05621; }
+  .severity-info     { background: #bee3f8; color: #2b6cb0; }
+  .footer {
+    background: #f4f6f9;
+    padding: 16px 32px;
+    font-size: 12px;
+    color: #718096;
+    border-top: 1px solid #e2e8f0;
+    text-align: center;
+  }
+  .footer a { color: #4a5568; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>InfraWatch</h1>
+    {{ if gt (len .Alerts.Firing) 0 }}
+      {{ with index .Alerts.Firing 0 }}
+        {{ if eq .Labels.severity "critical" }}
+          <span class="badge badge-critical">Critical Alert</span>
+        {{ else if eq .Labels.severity "warning" }}
+          <span class="badge badge-warning">Warning Alert</span>
+        {{ end }}
+      {{ end }}
+    {{ end }}
+    {{ if and (eq (len .Alerts.Firing) 0) (gt (len .Alerts.Resolved) 0) }}
+      <span class="badge badge-resolved">Resolved</span>
+    {{ end }}
+  </div>
+
+  <!-- Body -->
+  <div class="body">
+
+    {{ if gt (len .Alerts.Firing) 0 }}
+    <p class="section-title firing">&#9888; Firing ({{ .Alerts.Firing | len }})</p>
+    {{ range .Alerts.Firing }}
+    <div class="alert-card {{ .Labels.severity }}">
+      <p class="alert-name">{{ .Labels.alertname }}</p>
+      <p class="alert-instance">{{ .Labels.instance }}</p>
+      <p class="alert-summary">{{ .Annotations.summary }}</p>
+      <p class="alert-description">{{ .Annotations.description }}</p>
+      <div class="meta-row">
+        <span>
+          <span class="severity-pill severity-{{ .Labels.severity }}">{{ .Labels.severity }}</span>
+        </span>
+        <span>Category: {{ .Labels.category }}</span>
+        <span>Since: {{ .StartsAt | humanizeDuration }} ago</span>
+      </div>
+    </div>
+    {{ end }}
+    {{ end }}
+
+    {{ if gt (len .Alerts.Resolved) 0 }}
+    <p class="section-title resolved">&#10003; Resolved ({{ .Alerts.Resolved | len }})</p>
+    {{ range .Alerts.Resolved }}
+    <div class="alert-card resolved">
+      <p class="alert-name">{{ .Labels.alertname }}</p>
+      <p class="alert-instance">{{ .Labels.instance }}</p>
+      <p class="alert-summary">{{ .Annotations.summary }}</p>
+      <div class="meta-row">
+        <span>Resolved {{ .EndsAt | humanizeDuration }} ago</span>
+      </div>
+    </div>
+    {{ end }}
+    {{ end }}
+
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    InfraWatch Monitoring Platform &mdash; production &mdash;
+    <a href="http://localhost:3000">Grafana</a> &middot;
+    <a href="http://localhost:9090">Prometheus</a> &middot;
+    <a href="http://localhost:9093">AlertManager</a>
+  </div>
+
+</div>
+</body>
+</html>
+{{- end }}

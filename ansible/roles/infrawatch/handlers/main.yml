@@ -1,0 +1,33 @@
+---
+- name: Restart InfraWatch stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ infrawatch_dir }}"
+    files:
+      - docker-compose.yml
+    state: present
+    pull: missing
+    remove_orphans: true
+
+- name: Reload Prometheus
+  ansible.builtin.uri:
+    url: "http://localhost:9090/-/reload"
+    method: POST
+    status_code: 200
+  ignore_errors: true
+
+- name: Reload AlertManager
+  ansible.builtin.uri:
+    url: "http://localhost:9093/-/reload"
+    method: POST
+    status_code: 200
+  ignore_errors: true
+
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Enable InfraWatch service
+  ansible.builtin.systemd:
+    name: infrawatch
+    enabled: true
+    state: started

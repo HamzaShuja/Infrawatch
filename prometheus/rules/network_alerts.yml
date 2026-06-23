@@ -1,0 +1,144 @@
+---
+# ============================================================
+#  InfraWatch — Network & Connectivity Alert Rules
+#  Covers blackbox probe failures, latency, and SSL certificates
+# ============================================================
+
+groups:
+  - name: network.probing
+    interval: 30s
+    rules:
+
+      - alert: BlackboxProbeFailed
+        expr: |
+          probe_success == 0
+        for: 2m
+        labels:
+          severity: critical
+          category: network
+        annotations:
+          summary: "Probe failed for {{ $labels.instance }}"
+          description: >
+            The blackbox exporter probe to {{ $labels.instance }} has been failing
+            for more than 2 minutes. The target may be down, unreachable, or
+            returning an unexpected response code.
+
+      - alert: BlackboxSlowProbe
+        expr: |
+          avg_over_time(probe_duration_seconds[5m]) > 2
+        for: 5m
+        labels:
+          severity: warning
+          category: network
+        annotations:
+          summary: "Slow probe response from {{ $labels.instance }}"
+          description: >
+            The average probe response time to {{ $labels.instance }} has been
+            {{ $value | printf "%.2f" }}s over the last 5 minutes, exceeding
+            the 2-second threshold. Investigate network latency or target performance.
+
+      - alert: BlackboxProbeHttpFailure
+        expr: |
+          probe_http_status_code <= 199 or probe_http_status_code >= 400
+        for: 2m
+        labels:
+          severity: critical
+          category: network
+        annotations:
+          summary: "HTTP probe returning failure code for {{ $labels.instance }}"
+          description: >
+            The HTTP probe to {{ $labels.instance }} is returning status code
+            {{ $value }}. Expected a 2xx response. The service may be returning
+            errors or be misconfigured.
+
+      - alert: BlackboxSslCertificateExpiringSoon
+        expr: |
+          (probe_ssl_earliest_cert_expiry - time()) / 86400 < 30
+        for: 0m
+        labels:
+          severity: warning
+          category: network
+        annotations:
+          summary: "SSL certificate expiring soon for {{ $labels.instance }}"
+          description: >
+            The TLS certificate for {{ $labels.instance }} expires in
+            {{ $value | printf "%.0f" }} days. Renew the certificate before
+            expiry to avoid service disruption and browser security warnings.
+
+      - alert: BlackboxSslCertificateExpiryCritical
+        expr: |
+          (probe_ssl_earliest_cert_expiry - time()) / 86400 < 7
+        for: 0m
+        labels:
+          severity: critical
+          category: network
+        annotations:
+          summary: "SSL certificate expiring in less than 7 days for {{ $labels.instance }}"
+          description: >
+            The TLS certificate for {{ $labels.instance }} expires in
+            {{ $value | printf "%.0f" }} days. Immediate renewal required to
+            prevent outages. Clients will refuse connections after expiry.
+
+      - alert: BlackboxSslCertificateExpired
+        expr: |
+          probe_ssl_earliest_cert_expiry - time() <= 0
+        for: 0m
+        labels:
+          severity: critical
+          category: network
+        annotations:
+          summary: "SSL certificate has expired for {{ $labels.instance }}"
+          description: >
+            The TLS certificate for {{ $labels.instance }} has expired.
+            All client connections will be refused until a valid certificate
+            is installed.
+
+  - name: network.icmp
+    interval: 30s
+    rules:
+
+      - alert: IcmpProbeFailed
+        expr: |
+          probe_success{job="blackbox-icmp"} == 0
+        for: 3m
+        labels:
+          severity: warning
+          category: network
+        annotations:
+          summary: "ICMP probe failed to {{ $labels.instance }}"
+          description: >
+            Ping probe to {{ $labels.instance }} has been failing for more than
+            3 minutes. The host may be unreachable or ICMP may be blocked by a
+            firewall rule.
+
+      - alert: IcmpProbeSlowResponse
+        expr: |
+          probe_duration_seconds{job="blackbox-icmp"} > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          category: network
+        annotations:
+          summary: "High ICMP latency to {{ $labels.instance }}"
+          description: >
+            Round-trip time to {{ $labels.instance }} is
+            {{ $value | printf "%.3f" }}s, which exceeds the 500ms warning threshold.
+            Investigate network path congestion or routing issues.
+
+  - name: network.tcp
+    interval: 30s
+    rules:
+
+      - alert: TcpConnectFailed
+        expr: |
+          probe_success{job="blackbox-tcp"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          category: network
+        annotations:
+          summary: "TCP connection failed to {{ $labels.instance }}"
+          description: >
+            TCP port probe to {{ $labels.instance }} has been failing for more
+            than 2 minutes. The service port is not accepting connections.
+            Check whether the service is running and the port is open.

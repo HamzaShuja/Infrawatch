@@ -1,0 +1,23 @@
+[Unit]
+Description=InfraWatch Monitoring Stack
+Documentation=https://github.com/your-username/infrawatch
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory={{ infrawatch_dir }}
+ExecStart=/usr/bin/docker compose -f {{ infrawatch_dir }}/docker-compose.yml up -d --remove-orphans
+ExecStop=/usr/bin/docker compose -f {{ infrawatch_dir }}/docker-compose.yml down
+ExecReload=/usr/bin/docker compose -f {{ infrawatch_dir }}/docker-compose.yml pull && \
+           /usr/bin/docker compose -f {{ infrawatch_dir }}/docker-compose.yml up -d --remove-orphans
+TimeoutStartSec=300
+TimeoutStopSec=120
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=infrawatch
+
+[Install]
+WantedBy=multi-user.target

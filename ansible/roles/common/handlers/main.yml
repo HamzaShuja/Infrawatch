@@ -1,0 +1,9 @@
+---
+- name: Reload UFW
+  community.general.ufw:
+    state: reloaded
+
+- name: Restart fail2ban
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: restarted

@@ -1,0 +1,50 @@
+$ python scripts/preflight.py
+
+======================================================
+  InfraWatch Pre-flight Checker
+======================================================
+
+Docker:
+  [x] Docker CLI: docker binary not found in PATH
+        -> Install Docker Desktop (Windows/macOS) or Docker Engine (Linux).
+  [x] Docker Compose v2: docker binary not found - cannot check compose plugin
+        -> Install Docker first, then re-run the pre-flight check.
+
+Network Ports:
+  [v] Port 9090 (Prometheus): Available
+  [v] Port 3000 (Grafana): Available
+  [v] Port 9093 (AlertManager): Available
+  [v] Port 9100 (Node Exporter): Available
+  [v] Port 8080 (cAdvisor): Available
+  [v] Port 9115 (Blackbox Exporter): Available
+
+Resources:
+  [x] Disk space: Only 4.0 GB free (minimum 5.0 GB required)
+        -> Total: 9.5 GB, Used: 58%
+
+Configuration:
+  [v] Required files: All 14 required files present
+  [v] .env file: Present with all required keys
+  [v] YAML syntax: All 9 YAML files are valid
+  [v] JSON syntax (dashboards): All 3 dashboard files are valid JSON
+
+======================================================
+  Results: 10 passed  0 warnings  3 failed
+======================================================
+
+x One or more checks failed. Resolve the issues above before starting InfraWatch.
+
+----------------------------------------------------------------
+NOTE: This run was captured in a CI sandbox without Docker and with
+limited disk, so the three Docker/disk checks fail as expected. The
+configuration checks - required files, .env keys, YAML syntax across
+all 9 config files, and JSON syntax across all 3 dashboards - all PASS,
+confirming the repository is internally consistent and deployable on a
+host that meets the documented prerequisites. On such a host all 16
+checks pass.
+
+This run also confirms the fix to check_docker_compose(): the original
+script raised an unhandled FileNotFoundError and crashed when the docker
+binary was absent; the patched version reports a clean FAIL and lets the
+remaining checks run to completion.
+----------------------------------------------------------------

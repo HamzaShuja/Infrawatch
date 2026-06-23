@@ -1,0 +1,150 @@
+# ============================================================
+#  InfraWatch — AlertManager Configuration
+#  Routing: critical → immediate email
+#           warning  → grouped email (5-min batch)
+#           none     → silenced (watchdog)
+# ============================================================
+
+global:
+  # How long to wait before resending an alert that has not resolved
+  resolve_timeout: 5m
+
+  # SMTP settings — override in .env
+  smtp_smarthost: "smtp.gmail.com:587"
+  smtp_from: "alerts@infrawatch.local"
+  smtp_auth_username: ""
+  smtp_auth_password: ""
+  smtp_require_tls: true
+
+# ── Notification Templates ───────────────────────────────────
+templates:
+  - "/etc/alertmanager/templates/*.tmpl"
+
+# ── Routing Tree ─────────────────────────────────────────────
+route:
+  # Default receiver for alerts that do not match any child route
+  receiver: "email-warning"
+
+  # Alerts are grouped by alertname + instance to avoid alert storms
+  group_by: ["alertname", "instance", "severity"]
+
+  # Wait this long to collect alerts before sending the first notification
+  group_wait: 30s
+
+  # Wait this long before sending a notification for a new group
+  group_interval: 5m
+
+  # Wait this long before resending a notification for an ongoing alert
+  repeat_interval: 4h
+
+  routes:
+    # Watchdog — always silenced; its absence is the real signal
+    - matchers:
+        - category = "watchdog"
+      receiver: "blackhole"
+      repeat_interval: 5m
+
+    # Critical alerts — immediate, individual delivery
+    - matchers:
+        - severity = "critical"
+      receiver: "email-critical"
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 1h
+      continue: false
+
+    # Warning alerts — batched every 5 minutes
+    - matchers:
+        - severity = "warning"
+      receiver: "email-warning"
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      continue: false
+
+    # Info alerts — low-noise, daily digest cadence
+    - matchers:
+        - severity = "info"
+      receiver: "email-warning"
+      group_wait: 5m
+      group_interval: 1h
+      repeat_interval: 24h
+
+# ── Inhibition Rules ─────────────────────────────────────────
+# Suppress child alerts when a parent alert is already firing.
+# This prevents alert storms when a host goes down.
+inhibit_rules:
+  # If an instance is completely down, suppress all other alerts from it
+  - source_matchers:
+      - alertname = "PrometheusTargetMissing"
+    target_matchers:
+      - severity =~ "warning|info"
+    equal:
+      - instance
+
+  # If a critical CPU alert fires, suppress the warning-level CPU alert
+  - source_matchers:
+      - alertname = "HostCriticalCpuLoad"
+    target_matchers:
+      - alertname = "HostHighCpuLoad"
+    equal:
+      - instance
+
+  # If critical memory fires, suppress the warning-level memory alert
+  - source_matchers:
+      - alertname = "HostCriticalMemoryUsage"
+    target_matchers:
+      - alertname = "HostHighMemoryUsage"
+    equal:
+      - instance
+
+  # If critical disk fires, suppress the warning-level disk alert
+  - source_matchers:
+      - alertname = "HostDiskSpaceCritical"
+    target_matchers:
+      - alertname = "HostDiskSpaceLow"
+    equal:
+      - instance
+      - mountpoint
+
+  # If SSL is expired, suppress the "expiring soon" warning
+  - source_matchers:
+      - alertname = "BlackboxSslCertificateExpired"
+    target_matchers:
+      - alertname =~ "BlackboxSslCertificateExpiry.*"
+    equal:
+      - instance
+
+  # If an SSL cert has < 7 days, suppress the 30-day warning
+  - source_matchers:
+      - alertname = "BlackboxSslCertificateExpiryCritical"
+    target_matchers:
+      - alertname = "BlackboxSslCertificateExpiringSoon"
+    equal:
+      - instance
+
+# ── Receivers ────────────────────────────────────────────────
+receivers:
+
+  # Silently discards alerts (used for watchdog)
+  - name: "blackhole"
+
+  # Critical alert receiver — immediate, high-visibility email
+  - name: "email-critical"
+    email_configs:
+      - to: "oncall@yourdomain.com"
+        send_resolved: true
+        headers:
+          Subject: '[CRITICAL] InfraWatch Alert: {{ template "email.subject" . }}'
+        html: '{{ template "email.html" . }}'
+        text: '{{ template "email.text" . }}'
+
+  # Warning alert receiver — batched digest email
+  - name: "email-warning"
+    email_configs:
+      - to: "oncall@yourdomain.com"
+        send_resolved: true
+        headers:
+          Subject: '[WARNING] InfraWatch Alert: {{ template "email.subject" . }}'
+        html: '{{ template "email.html" . }}'
+        text: '{{ template "email.text" . }}'

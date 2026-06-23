@@ -1,0 +1,122 @@
+<svg viewBox="0 0 980 620" xmlns="http://www.w3.org/2000/svg" font-family="'Segoe UI',Arial,sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrRed" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="620" fill="#f8fafc"/>
+  <text x="490" y="38" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">InfraWatch — System Architecture &amp; Data Flow</text>
+  <text x="490" y="60" text-anchor="middle" font-size="14" fill="#64748b">Pull-based metrics collection over the Docker bridge network &#8220;infrawatch&#8221;</text>
+
+  <!-- Docker network boundary -->
+  <rect x="30" y="80" width="920" height="500" rx="14" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="48" y="104" font-size="13" font-weight="600" fill="#64748b">Docker network: infrawatch  (bridge)</text>
+
+  <!-- EXPORTERS column -->
+  <text x="175" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">TARGETS / EXPORTERS</text>
+
+  <g>
+    <rect x="60" y="155" width="230" height="58" rx="9" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+    <text x="75" y="182" font-size="15" font-weight="700" fill="#065f46">Node Exporter  :9100</text>
+    <text x="75" y="201" font-size="12" fill="#047857">host CPU / mem / disk / net (/proc,/sys)</text>
+  </g>
+  <g>
+    <rect x="60" y="225" width="230" height="58" rx="9" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+    <text x="75" y="252" font-size="15" font-weight="700" fill="#065f46">cAdvisor  :8080</text>
+    <text x="75" y="271" font-size="12" fill="#047857">per-container CPU / mem / I/O / net</text>
+  </g>
+  <g>
+    <rect x="60" y="295" width="230" height="66" rx="9" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+    <text x="75" y="322" font-size="15" font-weight="700" fill="#065f46">Blackbox Exporter  :9115</text>
+    <text x="75" y="341" font-size="12" fill="#047857">9 probe modules: HTTP/S, TCP, ICMP, DNS</text>
+  </g>
+  <g>
+    <rect x="60" y="373" width="230" height="50" rx="9" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+    <text x="75" y="403" font-size="14" font-weight="700" fill="#065f46">AlertManager self-metrics</text>
+  </g>
+
+  <!-- External probe targets -->
+  <g>
+    <rect x="60" y="455" width="230" height="86" rx="9" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+    <text x="75" y="479" font-size="13" font-weight="700" fill="#9a3412">External probe targets</text>
+    <text x="75" y="499" font-size="11.5" fill="#c2410c">google.com, github.com (HTTP+SSL)</text>
+    <text x="75" y="516" font-size="11.5" fill="#c2410c">8.8.8.8 / 1.1.1.1 (ICMP)</text>
+    <text x="75" y="533" font-size="11.5" fill="#c2410c">internal TCP services :9090/:3000/&#8230;</text>
+  </g>
+
+  <!-- PROMETHEUS center -->
+  <g>
+    <rect x="385" y="200" width="210" height="120" rx="11" fill="#fff1f2" stroke="#e11d48" stroke-width="2.5"/>
+    <text x="490" y="232" text-anchor="middle" font-size="18" font-weight="800" fill="#9f1239">Prometheus</text>
+    <text x="490" y="252" text-anchor="middle" font-size="12.5" fill="#be123c">:9090 &#183; scrape 15s</text>
+    <text x="490" y="274" text-anchor="middle" font-size="12" fill="#be123c">TSDB &#183; 30d retention</text>
+    <text x="490" y="294" text-anchor="middle" font-size="12" fill="#be123c">48 alert rules &#183; PromQL</text>
+    <text x="490" y="312" text-anchor="middle" font-size="12" fill="#be123c">8 scrape jobs</text>
+  </g>
+
+  <!-- scrape arrows exporters -> prometheus -->
+  <path d="M290,184 C340,184 350,250 383,254" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <path d="M290,254 L383,262" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <path d="M290,328 C340,328 355,290 383,278" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <path d="M290,398 C345,398 360,300 383,292" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <text x="312" y="172" font-size="12" font-weight="600" fill="#2563eb">scrape (pull)</text>
+
+  <!-- blackbox probes outward -->
+  <path d="M175,361 C175,420 175,430 175,453" fill="none" stroke="#f97316" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="183" y="440" font-size="11" fill="#9a3412">probe</text>
+
+  <!-- ALERTMANAGER -->
+  <g>
+    <rect x="700" y="170" width="210" height="96" rx="11" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+    <text x="805" y="200" text-anchor="middle" font-size="17" font-weight="800" fill="#92400e">AlertManager</text>
+    <text x="805" y="220" text-anchor="middle" font-size="12.5" fill="#b45309">:9093 &#183; route by severity</text>
+    <text x="805" y="239" text-anchor="middle" font-size="12" fill="#b45309">6 inhibition rules</text>
+    <text x="805" y="257" text-anchor="middle" font-size="12" fill="#b45309">3 receivers</text>
+  </g>
+  <!-- prometheus push alerts -> alertmanager -->
+  <path d="M595,240 C640,232 660,220 698,216" fill="none" stroke="#dc2626" stroke-width="2.5" marker-end="url(#arrRed)"/>
+  <text x="600" y="212" font-size="12" font-weight="700" fill="#dc2626">push firing alerts</text>
+
+  <!-- notification channels -->
+  <g>
+    <rect x="700" y="300" width="210" height="72" rx="9" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+    <text x="805" y="328" text-anchor="middle" font-size="14" font-weight="700" fill="#1e40af">Email  /  Slack</text>
+    <text x="805" y="349" text-anchor="middle" font-size="11.5" fill="#1d4ed8">HTML + plain-text templates</text>
+    <text x="805" y="364" text-anchor="middle" font-size="11.5" fill="#1d4ed8">firing &amp; resolved states</text>
+  </g>
+  <path d="M805,266 L805,298" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="813" y="288" font-size="11" fill="#475569">notify</text>
+
+  <!-- GRAFANA -->
+  <g>
+    <rect x="700" y="410" width="210" height="120" rx="11" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+    <text x="805" y="440" text-anchor="middle" font-size="17" font-weight="800" fill="#9a3412">Grafana</text>
+    <text x="805" y="460" text-anchor="middle" font-size="12.5" fill="#c2410c">:3000 &#183; auto-provisioned</text>
+    <text x="805" y="482" text-anchor="middle" font-size="12" fill="#c2410c">3 dashboards &#183; 39 panels</text>
+    <text x="805" y="500" text-anchor="middle" font-size="12" fill="#c2410c">Infra Health / Containers /</text>
+    <text x="805" y="516" text-anchor="middle" font-size="12" fill="#c2410c">Network Connectivity</text>
+  </g>
+  <!-- grafana query prometheus -->
+  <path d="M595,300 C660,360 665,440 698,460" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="600" y="392" font-size="12" font-weight="600" fill="#7c3aed">PromQL query (on demand)</text>
+
+  <!-- legend -->
+  <g>
+    <rect x="345" y="500" width="300" height="64" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <line x1="360" y1="518" x2="392" y2="518" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrBlue)"/>
+    <text x="398" y="522" font-size="11.5" fill="#334155">scrape / pull metrics</text>
+    <line x1="360" y1="538" x2="392" y2="538" stroke="#dc2626" stroke-width="2.5" marker-end="url(#arrRed)"/>
+    <text x="398" y="542" font-size="11.5" fill="#334155">push firing alerts</text>
+    <line x1="510" y1="518" x2="542" y2="518" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arr)"/>
+    <text x="548" y="522" font-size="11.5" fill="#334155">query (PromQL)</text>
+    <line x1="510" y1="538" x2="542" y2="538" stroke="#475569" stroke-width="2.5" marker-end="url(#arr)"/>
+    <text x="548" y="542" font-size="11.5" fill="#334155">notify channel</text>
+  </g>
+</svg>

@@ -1,0 +1,141 @@
+---
+# ============================================================
+#  Role: common — Base system hardening and configuration
+# ============================================================
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  tags: packages
+
+- name: Install required system packages
+  ansible.builtin.apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+      - lsb-release
+      - python3-pip
+      - python3-docker
+      - ufw
+      - fail2ban
+      - unattended-upgrades
+      - logrotate
+      - net-tools
+      - htop
+      - vim
+      - git
+    state: present
+    update_cache: false
+  tags: packages
+
+- name: Configure automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/50unattended-upgrades
+    content: |
+      Unattended-Upgrade::Allowed-Origins {
+          "${distro_id}:${distro_codename}-security";
+      };
+      Unattended-Upgrade::AutoFixInterruptedDpkg "true";
+      Unattended-Upgrade::MinimalSteps "true";
+      Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+      Unattended-Upgrade::Remove-Unused-Dependencies "true";
+      Unattended-Upgrade::Automatic-Reboot "false";
+    owner: root
+    group: root
+    mode: "0644"
+  tags: security
+
+- name: Configure UFW default policies
+  community.general.ufw:
+    direction: "{{ item.direction }}"
+    policy: "{{ item.policy }}"
+  loop:
+    - { direction: incoming, policy: deny }
+    - { direction: outgoing, policy: allow }
+  notify: Reload UFW
+  tags: firewall
+
+- name: Allow SSH through firewall
+  community.general.ufw:
+    rule: allow
+    name: OpenSSH
+  notify: Reload UFW
+  tags: firewall
+
+- name: Allow InfraWatch ports through firewall
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: tcp
+    comment: "{{ item.comment }}"
+  loop:
+    - { port: "9090", comment: "Prometheus" }
+    - { port: "3000",  comment: "Grafana" }
+    - { port: "9093", comment: "AlertManager" }
+    - { port: "9100", comment: "Node Exporter" }
+    - { port: "8080", comment: "cAdvisor" }
+    - { port: "9115", comment: "Blackbox Exporter" }
+  notify: Reload UFW
+  tags: firewall
+
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled
+  tags: firewall
+
+- name: Configure fail2ban for SSH protection
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.local
+    content: |
+      [DEFAULT]
+      bantime  = 1h
+      findtime = 10m
+      maxretry = 5
+      backend  = systemd
+
+      [sshd]
+      enabled  = true
+      port     = ssh
+      logpath  = %(sshd_log)s
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fail2ban
+  tags: security
+
+- name: Ensure fail2ban is started and enabled
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: started
+    enabled: true
+  tags: security
+
+- name: Set system timezone to UTC
+  community.general.timezone:
+    name: UTC
+  tags: system
+
+- name: Configure sysctl for container networking
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: true
+  loop:
+    - { name: "net.ipv4.ip_forward", value: "1" }
+    - { name: "net.bridge.bridge-nf-call-iptables", value: "1" }
+    - { name: "vm.max_map_count", value: "262144" }
+    - { name: "fs.file-max", value: "65536" }
+  tags: system
+
+- name: Create infrawatch system user
+  ansible.builtin.user:
+    name: infrawatch
+    system: true
+    shell: /usr/sbin/nologin
+    comment: "InfraWatch service account"
+    create_home: false
+  tags: users

@@ -1,0 +1,167 @@
+---
+# ============================================================
+#  InfraWatch — Service & Platform Alert Rules
+#  Covers Prometheus, Grafana, AlertManager self-health,
+#  and general service availability checks
+# ============================================================
+
+groups:
+  - name: service.prometheus
+    interval: 30s
+    rules:
+
+      - alert: PrometheusTargetMissing
+        expr: |
+          up == 0
+        for: 3m
+        labels:
+          severity: critical
+          category: service
+        annotations:
+          summary: "Prometheus target down: {{ $labels.job }} / {{ $labels.instance }}"
+          description: >
+            Prometheus has been unable to scrape {{ $labels.instance }} (job:
+            {{ $labels.job }}) for more than 3 minutes. The target is down or
+            the exporter is not responding.
+
+      - alert: PrometheusConfigurationReloadFailed
+        expr: |
+          prometheus_config_last_reload_successful != 1
+        for: 2m
+        labels:
+          severity: critical
+          category: service
+        annotations:
+          summary: "Prometheus configuration reload failed"
+          description: >
+            Prometheus failed to reload its configuration file. The active
+            configuration may be out of date. Check Prometheus logs for
+            parsing errors in prometheus.yml or the rule files.
+
+      - alert: PrometheusRuleEvaluationFailures
+        expr: |
+          increase(prometheus_rule_evaluation_failures_total[5m]) > 0
+        for: 2m
+        labels:
+          severity: warning
+          category: service
+        annotations:
+          summary: "Prometheus rule evaluation failures detected"
+          description: >
+            Prometheus is failing to evaluate some alert rules.
+            {{ $value | printf "%.0f" }} rule evaluation failures in the last 5 minutes.
+            Some alerts may not fire correctly.
+
+      - alert: PrometheusHighScrapeErrorRate
+        expr: |
+          rate(prometheus_target_scrape_pool_exceeded_target_limit_total[5m]) > 0
+          or
+          rate(prometheus_target_scrapes_exceeded_body_size_limit_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          category: service
+        annotations:
+          summary: "Prometheus scrape errors detected"
+          description: >
+            Prometheus is encountering scrape-related errors. Check scrape
+            configuration for targets that are returning oversized payloads
+            or exceeding target limits.
+
+      - alert: PrometheusTsdbStorageErrors
+        expr: |
+          rate(prometheus_tsdb_head_samples_appended_total[5m]) == 0
+          and on() prometheus_build_info
+        for: 10m
+        labels:
+          severity: critical
+          category: service
+        annotations:
+          summary: "Prometheus TSDB not ingesting samples"
+          description: >
+            Prometheus TSDB has not appended any new samples in the last
+            10 minutes despite being up. Storage may be full or write-protected.
+
+  - name: service.alertmanager
+    interval: 60s
+    rules:
+
+      - alert: AlertmanagerConfigurationNotSynced
+        expr: |
+          count by() (count_values("config_hash", alertmanager_config_hash)) > 1
+        for: 5m
+        labels:
+          severity: warning
+          category: service
+        annotations:
+          summary: "AlertManager configuration is not in sync across instances"
+          description: >
+            Multiple AlertManager instances are running with different
+            configuration hashes, indicating a configuration sync issue.
+
+      - alert: AlertmanagerNotificationsFailed
+        expr: |
+          rate(alertmanager_notifications_failed_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          category: service
+        annotations:
+          summary: "AlertManager notification delivery failures"
+          description: >
+            AlertManager is failing to deliver notifications via the
+            {{ $labels.integration }} integration. Check SMTP/webhook
+            credentials and network connectivity to the notification endpoint.
+
+  - name: service.grafana
+    interval: 60s
+    rules:
+
+      - alert: GrafanaDown
+        expr: |
+          probe_success{job="blackbox-http", instance="http://grafana:3000/api/health"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          category: service
+        annotations:
+          summary: "Grafana health check failing"
+          description: >
+            The Grafana /api/health endpoint has been unresponsive for more
+            than 2 minutes. Dashboards and alerting are unavailable.
+
+  - name: service.availability
+    interval: 60s
+    rules:
+
+      - alert: InfraWatchServiceDown
+        expr: |
+          absent(up{job="prometheus"})
+          or absent(up{job="node-exporter"})
+          or absent(up{job="cadvisor"})
+          or absent(up{job="alertmanager"})
+        for: 2m
+        labels:
+          severity: critical
+          category: service
+        annotations:
+          summary: "Core InfraWatch service is absent from scrape targets"
+          description: >
+            A core InfraWatch service has disappeared from Prometheus scrape
+            targets. Run 'docker compose ps' to identify the failed service
+            and 'docker compose logs <service>' to investigate the cause.
+
+      - alert: WatchdogAlwaysFiring
+        expr: |
+          vector(1)
+        for: 0m
+        labels:
+          severity: none
+          category: watchdog
+        annotations:
+          summary: "InfraWatch watchdog — always firing"
+          description: >
+            This is the InfraWatch watchdog alert. It fires continuously to
+            confirm that the alert pipeline from Prometheus through AlertManager
+            is operational. If this alert is absent in your notification channel,
+            the pipeline is broken.

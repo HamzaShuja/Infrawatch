@@ -1,0 +1,285 @@
+---
+# ============================================================
+#  InfraWatch — Host Alert Rules
+#  Covers CPU, memory, disk, network, and system-level events
+# ============================================================
+
+groups:
+  - name: host.cpu
+    interval: 30s
+    rules:
+
+      - alert: HostHighCpuLoad
+        expr: |
+          100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: cpu
+        annotations:
+          summary: "High CPU load on {{ $labels.instance }}"
+          description: >
+            CPU utilisation on {{ $labels.instance }} has exceeded 80% for more than
+            5 minutes. Current value: {{ $value | printf "%.1f" }}%.
+            Investigate runaway processes or consider scaling the host.
+
+      - alert: HostCriticalCpuLoad
+        expr: |
+          100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 95
+        for: 2m
+        labels:
+          severity: critical
+          category: cpu
+        annotations:
+          summary: "Critical CPU load on {{ $labels.instance }}"
+          description: >
+            CPU utilisation on {{ $labels.instance }} has exceeded 95% for more than
+            2 minutes. Current value: {{ $value | printf "%.1f" }}%.
+            Immediate investigation required.
+
+      - alert: HostHighSystemLoad
+        expr: |
+          node_load1 / count without(cpu, mode) (node_cpu_seconds_total{mode="idle"}) > 1.5
+        for: 5m
+        labels:
+          severity: warning
+          category: cpu
+        annotations:
+          summary: "High system load average on {{ $labels.instance }}"
+          description: >
+            1-minute load average on {{ $labels.instance }} is {{ $value | printf "%.2f" }}x
+            the number of CPU cores. This indicates the host is overloaded.
+
+  - name: host.memory
+    interval: 30s
+    rules:
+
+      - alert: HostHighMemoryUsage
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          category: memory
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: >
+            Memory usage on {{ $labels.instance }} is {{ $value | printf "%.1f" }}%.
+            Less than 15% of RAM is available.
+
+      - alert: HostCriticalMemoryUsage
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 95
+        for: 2m
+        labels:
+          severity: critical
+          category: memory
+        annotations:
+          summary: "Critical memory usage on {{ $labels.instance }}"
+          description: >
+            Memory usage on {{ $labels.instance }} has reached {{ $value | printf "%.1f" }}%.
+            The system may begin swapping or killing processes. Immediate action required.
+
+      - alert: HostSwapUsageHigh
+        expr: |
+          (1 - (node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes)) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: memory
+        annotations:
+          summary: "Swap space usage high on {{ $labels.instance }}"
+          description: >
+            Swap usage on {{ $labels.instance }} is {{ $value | printf "%.1f" }}%.
+            High swap usage indicates memory pressure and will degrade performance.
+
+      - alert: HostOomKillDetected
+        expr: |
+          increase(node_vmstat_oom_kill[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          category: memory
+        annotations:
+          summary: "OOM kill detected on {{ $labels.instance }}"
+          description: >
+            The out-of-memory killer has terminated one or more processes on
+            {{ $labels.instance }} in the last 5 minutes. Memory exhaustion is occurring.
+
+  - name: host.disk
+    interval: 30s
+    rules:
+
+      - alert: HostDiskSpaceLow
+        expr: |
+          (node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs|overlay"}
+           / node_filesystem_size_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs|overlay"}) * 100 < 15
+        for: 5m
+        labels:
+          severity: warning
+          category: disk
+        annotations:
+          summary: "Disk space low on {{ $labels.instance }} ({{ $labels.mountpoint }})"
+          description: >
+            Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} has
+            {{ $value | printf "%.1f" }}% free space remaining.
+
+      - alert: HostDiskSpaceCritical
+        expr: |
+          (node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs|overlay"}
+           / node_filesystem_size_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs|overlay"}) * 100 < 5
+        for: 2m
+        labels:
+          severity: critical
+          category: disk
+        annotations:
+          summary: "Disk space critical on {{ $labels.instance }} ({{ $labels.mountpoint }})"
+          description: >
+            Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} has only
+            {{ $value | printf "%.1f" }}% free space. Write operations may fail imminently.
+
+      - alert: HostDiskWillFillIn24Hours
+        expr: |
+          predict_linear(
+            node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs|overlay"}[6h], 24*3600
+          ) < 0
+        for: 30m
+        labels:
+          severity: warning
+          category: disk
+        annotations:
+          summary: "Disk fill predicted within 24 hours on {{ $labels.instance }}"
+          description: >
+            Based on the current write rate, filesystem {{ $labels.mountpoint }} on
+            {{ $labels.instance }} is projected to run out of space within 24 hours.
+
+      - alert: HostHighDiskIoUtilisation
+        expr: |
+          rate(node_disk_io_time_seconds_total[5m]) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+          category: disk
+        annotations:
+          summary: "High disk I/O utilisation on {{ $labels.instance }}"
+          description: >
+            Disk {{ $labels.device }} on {{ $labels.instance }} is at
+            {{ $value | printf "%.1f" }}% I/O utilisation. Storage may be a bottleneck.
+
+  - name: host.network
+    interval: 30s
+    rules:
+
+      - alert: HostUnusualNetworkThroughputIn
+        expr: |
+          sum by(instance) (rate(node_network_receive_bytes_total[5m])) / 1024 / 1024 > 100
+        for: 5m
+        labels:
+          severity: warning
+          category: network
+        annotations:
+          summary: "Unusual inbound network throughput on {{ $labels.instance }}"
+          description: >
+            Inbound network throughput on {{ $labels.instance }} is
+            {{ $value | printf "%.1f" }} MB/s, which is unusually high.
+            Investigate for unexpected data transfers or potential ingress attacks.
+
+      - alert: HostUnusualNetworkThroughputOut
+        expr: |
+          sum by(instance) (rate(node_network_transmit_bytes_total[5m])) / 1024 / 1024 > 100
+        for: 5m
+        labels:
+          severity: warning
+          category: network
+        annotations:
+          summary: "Unusual outbound network throughput on {{ $labels.instance }}"
+          description: >
+            Outbound network throughput on {{ $labels.instance }} is
+            {{ $value | printf "%.1f" }} MB/s. This may indicate data exfiltration
+            or an uncontrolled outbound transfer.
+
+      - alert: HostNetworkInterfaceErrors
+        expr: |
+          rate(node_network_errs_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          category: network
+        annotations:
+          summary: "Network interface errors on {{ $labels.instance }}"
+          description: >
+            Network interface {{ $labels.device }} on {{ $labels.instance }} is
+            reporting {{ $value | printf "%.2f" }} errors per second.
+            Possible causes: cable fault, duplex mismatch, or hardware failure.
+
+      - alert: HostNetworkInterfaceDown
+        expr: |
+          node_network_up{device!~"lo|docker.*|br-.*|veth.*"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          category: network
+        annotations:
+          summary: "Network interface down on {{ $labels.instance }}"
+          description: >
+            Network interface {{ $labels.device }} on {{ $labels.instance }} has
+            been down for more than 2 minutes.
+
+  - name: host.system
+    interval: 60s
+    rules:
+
+      - alert: HostSystemdServiceCrashed
+        expr: |
+          node_systemd_unit_state{state="failed"} == 1
+        for: 2m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "Systemd service crashed on {{ $labels.instance }}"
+          description: >
+            Systemd unit {{ $labels.name }} on {{ $labels.instance }} is in a failed
+            state. Run 'journalctl -u {{ $labels.name }}' to investigate.
+
+      - alert: HostRebootRequired
+        expr: |
+          node_reboot_required > 0
+        for: 0m
+        labels:
+          severity: info
+          category: system
+        annotations:
+          summary: "Reboot required on {{ $labels.instance }}"
+          description: >
+            A system package update on {{ $labels.instance }} requires a reboot
+            to take effect. Schedule maintenance at the earliest opportunity.
+
+      - alert: HostClockSkewDetected
+        expr: |
+          (node_timex_offset_seconds > 0.05 and deriv(node_timex_offset_seconds[5m]) >= 0)
+          or
+          (node_timex_offset_seconds < -0.05 and deriv(node_timex_offset_seconds[5m]) <= 0)
+        for: 10m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "Clock skew detected on {{ $labels.instance }}"
+          description: >
+            NTP clock offset on {{ $labels.instance }} is {{ $value | printf "%.4f" }}s
+            and drifting. This can cause TLS certificate errors, log correlation issues,
+            and distributed system failures.
+
+      - alert: HostEdacUncorrectableErrors
+        expr: |
+          node_edac_uncorrectable_errors_total > 0
+        for: 0m
+        labels:
+          severity: critical
+          category: system
+        annotations:
+          summary: "Uncorrectable memory errors on {{ $labels.instance }}"
+          description: >
+            EDAC has detected uncorrectable ECC memory errors on {{ $labels.instance }}.
+            This indicates hardware memory failure. Replace affected RAM immediately.

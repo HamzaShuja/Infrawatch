@@ -1,0 +1,169 @@
+---
+# ============================================================
+#  InfraWatch — Container Alert Rules
+#  Covers container lifecycle, CPU, memory, and volume I/O
+# ============================================================
+
+groups:
+  - name: container.lifecycle
+    interval: 30s
+    rules:
+
+      - alert: ContainerKilled
+        expr: |
+          time() - container_last_seen{name!=""} > 60
+        for: 0m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "Container killed: {{ $labels.name }}"
+          description: >
+            Container {{ $labels.name }} on {{ $labels.instance }} was last seen
+            more than 60 seconds ago and is presumed to have stopped unexpectedly.
+
+      - alert: ContainerAbsent
+        expr: |
+          absent(container_memory_usage_bytes{name="infrawatch-prometheus"})
+          or absent(container_memory_usage_bytes{name="infrawatch-grafana"})
+          or absent(container_memory_usage_bytes{name="infrawatch-alertmanager"})
+          or absent(container_memory_usage_bytes{name="infrawatch-node-exporter"})
+        for: 2m
+        labels:
+          severity: critical
+          category: container
+        annotations:
+          summary: "Core InfraWatch container is absent"
+          description: >
+            A core InfraWatch container has disappeared from cAdvisor metrics.
+            Check 'docker compose ps' to identify which container has stopped.
+
+      - alert: ContainerRestartingTooFrequently
+        expr: |
+          increase(kube_pod_container_status_restarts_total[1h]) > 5
+        for: 0m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "Container restarting too frequently"
+          description: >
+            Container {{ $labels.container }} has restarted more than 5 times
+            in the last hour. This may indicate a crash loop.
+
+  - name: container.cpu
+    interval: 30s
+    rules:
+
+      - alert: ContainerCpuUsageHigh
+        expr: |
+          (sum by(name, instance) (rate(container_cpu_usage_seconds_total{name!=""}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "High CPU usage in container {{ $labels.name }}"
+          description: >
+            Container {{ $labels.name }} is consuming {{ $value | printf "%.1f" }}%
+            CPU for more than 5 minutes. Investigate for runaway processes inside
+            the container or consider adding CPU limits.
+
+      - alert: ContainerCpuThrottlingHigh
+        expr: |
+          rate(container_cpu_cfs_throttled_seconds_total{name!=""}[5m])
+          / rate(container_cpu_cfs_periods_total{name!=""}[5m]) > 0.25
+        for: 5m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "CPU throttling in container {{ $labels.name }}"
+          description: >
+            Container {{ $labels.name }} is being CPU throttled
+            {{ $value | printf "%.0f" }}% of the time. The container is hitting
+            its CPU quota and may need its CPU limit raised.
+
+  - name: container.memory
+    interval: 30s
+    rules:
+
+      - alert: ContainerMemoryUsageHigh
+        expr: |
+          (container_memory_working_set_bytes{name!=""}
+           / container_spec_memory_limit_bytes{name!=""} * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "High memory usage in container {{ $labels.name }}"
+          description: >
+            Container {{ $labels.name }} is using {{ $value | printf "%.1f" }}%
+            of its memory limit. It may be killed by the OOM killer if usage
+            continues to rise.
+
+      - alert: ContainerMemoryUsageCritical
+        expr: |
+          (container_memory_working_set_bytes{name!=""}
+           / container_spec_memory_limit_bytes{name!=""} * 100) > 95
+        for: 2m
+        labels:
+          severity: critical
+          category: container
+        annotations:
+          summary: "Critical memory usage in container {{ $labels.name }}"
+          description: >
+            Container {{ $labels.name }} is using {{ $value | printf "%.1f" }}%
+            of its memory limit and is at risk of being OOM-killed immediately.
+
+  - name: container.io
+    interval: 30s
+    rules:
+
+      - alert: ContainerVolumeIoUsageHigh
+        expr: |
+          (container_fs_io_time_seconds_total{name!=""}
+           / container_fs_io_time_weighted_seconds_total{name!=""}) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "High volume I/O in container {{ $labels.name }}"
+          description: >
+            Container {{ $labels.name }} is experiencing very high volume I/O
+            utilisation ({{ $value | printf "%.0f" }}%). Storage may be a
+            bottleneck for this container.
+
+  - name: container.network
+    interval: 30s
+    rules:
+
+      - alert: ContainerHighNetworkReceive
+        expr: |
+          sum by(name, instance) (rate(container_network_receive_bytes_total{name!=""}[5m]))
+          / 1024 / 1024 > 50
+        for: 5m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "High network ingress in container {{ $labels.name }}"
+          description: >
+            Container {{ $labels.name }} is receiving {{ $value | printf "%.1f" }} MB/s.
+            Verify this is expected behaviour for the workload.
+
+      - alert: ContainerHighNetworkTransmit
+        expr: |
+          sum by(name, instance) (rate(container_network_transmit_bytes_total{name!=""}[5m]))
+          / 1024 / 1024 > 50
+        for: 5m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "High network egress in container {{ $labels.name }}"
+          description: >
+            Container {{ $labels.name }} is transmitting {{ $value | printf "%.1f" }} MB/s.
+            Verify this is expected behaviour for the workload.
